@@ -1,0 +1,2340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Runova — Own Your City</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon: #00FFB2;
+    --neon2: #FF2D78;
+    --neon3: #FFD700;
+    --dark: #050A0E;
+    --dark2: #0A1520;
+    --dark3: #0F1E2E;
+    --mid: #1A2D40;
+    --text: #E8F4F8;
+    --muted: #5A7A8E;
+    --card: rgba(15,30,46,0.85);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--neon);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--neon);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.15s ease;
+    opacity: 0.5;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--neon); border-radius: 2px; }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(5,10,14,0.95) 0%, transparent 100%);
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--neon);
+    text-shadow: 0 0 20px rgba(0,255,178,0.4);
+  }
+
+  .logo span { color: var(--neon2); }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--neon); }
+
+  .nav-cta {
+    background: var(--neon);
+    color: var(--dark) !important;
+    padding: 8px 20px;
+    border-radius: 2px;
+    font-weight: 700 !important;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 100px 40px 60px;
+  }
+
+  /* ANIMATED MAP GRID BACKGROUND */
+  .map-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,178,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,178,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridPan 20s linear infinite;
+  }
+
+  @keyframes gridPan {
+    0% { transform: translateX(0) translateY(0); }
+    100% { transform: translateX(60px) translateY(60px); }
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 700px; height: 700px;
+    background: radial-gradient(circle, rgba(0,255,178,0.08) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+
+  .hero-glow2 {
+    position: absolute;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(255,45,120,0.06) 0%, transparent 70%);
+    top: 30%; right: 10%;
+    animation: pulse 6s ease-in-out infinite reverse;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.7; }
+  }
+
+  /* TERRITORY ZONES (decorative map blobs) */
+  .territory-zone {
+    position: absolute;
+    border-radius: 3px;
+    opacity: 0;
+    animation: zoneAppear 3s ease forwards;
+  }
+
+  .tz1 { width: 80px; height: 50px; background: rgba(0,255,178,0.15); border: 1px solid rgba(0,255,178,0.3); top: 20%; left: 15%; animation-delay: 1s; }
+  .tz2 { width: 120px; height: 70px; background: rgba(255,45,120,0.12); border: 1px solid rgba(255,45,120,0.25); top: 35%; right: 20%; animation-delay: 1.5s; }
+  .tz3 { width: 60px; height: 40px; background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.2); bottom: 30%; left: 20%; animation-delay: 2s; }
+  .tz4 { width: 90px; height: 55px; background: rgba(0,255,178,0.1); border: 1px solid rgba(0,255,178,0.2); bottom: 25%; right: 15%; animation-delay: 0.5s; }
+  .tz5 { width: 50px; height: 35px; background: rgba(255,45,120,0.08); border: 1px solid rgba(255,45,120,0.2); top: 55%; left: 35%; animation-delay: 2.5s; }
+
+  @keyframes zoneAppear {
+    0% { opacity: 0; transform: scale(0.8); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ROUTE LINE */
+  .route-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  .route-path {
+    fill: none;
+    stroke: var(--neon);
+    stroke-width: 1.5;
+    stroke-dasharray: 2000;
+    stroke-dashoffset: 2000;
+    opacity: 0.25;
+    animation: drawRoute 4s ease forwards 0.5s;
+  }
+
+  @keyframes drawRoute {
+    to { stroke-dashoffset: 0; }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    max-width: 900px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,255,178,0.08);
+    border: 1px solid rgba(0,255,178,0.2);
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--neon);
+    margin-bottom: 32px;
+    animation: fadeUp 0.8s ease forwards;
+  }
+
+  .badge-dot {
+    width: 6px; height: 6px;
+    background: var(--neon);
+    border-radius: 50%;
+    animation: blink 1.5s ease infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(72px, 12vw, 160px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    animation: fadeUp 0.8s ease 0.1s both;
+  }
+
+  .hero-title .line1 { display: block; color: var(--text); }
+  .hero-title .line2 {
+    display: block;
+    color: var(--neon);
+    text-shadow: 0 0 40px rgba(0,255,178,0.4), 0 0 80px rgba(0,255,178,0.15);
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--muted);
+    margin-bottom: 48px;
+    line-height: 1.6;
+    font-weight: 300;
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+
+  .hero-sub strong { color: var(--text); font-weight: 600; }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeUp 0.8s ease 0.3s both;
+  }
+
+  .btn-primary {
+    background: var(--neon);
+    color: var(--dark);
+    padding: 16px 40px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 3px;
+    cursor: none;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .btn-primary:hover::after { opacity: 0.1; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,255,178,0.3); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    padding: 16px 40px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 3px;
+    cursor: none;
+    transition: all 0.3s;
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--neon);
+    color: var(--neon);
+    transform: translateY(-2px);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    padding: 40px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    justify-content: center;
+    gap: 80px;
+    flex-wrap: wrap;
+    background: rgba(10,21,32,0.8);
+  }
+
+  .stat-item { text-align: center; }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    color: var(--neon);
+    letter-spacing: 2px;
+    line-height: 1;
+    text-shadow: 0 0 20px rgba(0,255,178,0.3);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* SECTION COMMONS */
+  section { position: relative; z-index: 2; }
+
+  .section-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--neon);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0.7;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 72px);
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+
+  .section-desc {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 500px;
+    font-weight: 300;
+  }
+
+  /* HOW IT WORKS */
+  .how-section {
+    padding: 100px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .how-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    margin-top: 60px;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .step {
+    display: flex;
+    gap: 24px;
+    padding: 28px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    position: relative;
+    cursor: none;
+    transition: all 0.3s;
+  }
+
+  .step:hover { padding-left: 8px; }
+  .step:hover .step-num { color: var(--neon); border-color: var(--neon); }
+  .step:last-child { border-bottom: none; }
+
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--muted);
+    border: 1px solid rgba(90,122,142,0.3);
+    width: 52px; height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    flex-shrink: 0;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+
+  .step-content h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .step-content p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* PHONE MOCKUP */
+  .phone-mockup {
+    position: relative;
+    display: flex;
+    justify-content: center;
+  }
+
+  .phone {
+    width: 260px;
+    height: 520px;
+    background: var(--dark2);
+    border-radius: 36px;
+    border: 2px solid rgba(0,255,178,0.2);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,255,178,0.08), 0 40px 80px rgba(0,0,0,0.6);
+    animation: phoneFloat 4s ease-in-out infinite;
+  }
+
+  @keyframes phoneFloat {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-16px) rotate(1deg); }
+  }
+
+  .phone-screen {
+    position: absolute;
+    inset: 12px;
+    border-radius: 26px;
+    background: var(--dark3);
+    overflow: hidden;
+  }
+
+  .phone-map {
+    width: 100%;
+    height: 65%;
+    position: relative;
+    background:
+      linear-gradient(rgba(0,255,178,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,178,0.03) 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-color: #0A1520;
+  }
+
+  /* Animated route on phone */
+  .phone-route-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .phone-route {
+    fill: none;
+    stroke: var(--neon);
+    stroke-width: 2;
+    stroke-dasharray: 500;
+    stroke-dashoffset: 500;
+    animation: drawPhoneRoute 3s ease forwards 1.5s;
+    opacity: 0.8;
+    filter: drop-shadow(0 0 4px rgba(0,255,178,0.6));
+  }
+
+  @keyframes drawPhoneRoute {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Territory tiles on phone */
+  .phone-tile {
+    position: absolute;
+    border-radius: 2px;
+    animation: tileGlow 2s ease-in-out infinite alternate;
+  }
+
+  .pt1 { width: 28px; height: 20px; background: rgba(0,255,178,0.2); border: 1px solid rgba(0,255,178,0.4); top: 20%; left: 15%; animation-delay: 0s; }
+  .pt2 { width: 22px; height: 16px; background: rgba(255,45,120,0.15); border: 1px solid rgba(255,45,120,0.35); top: 35%; right: 20%; animation-delay: 0.5s; }
+  .pt3 { width: 30px; height: 22px; background: rgba(0,255,178,0.12); border: 1px solid rgba(0,255,178,0.25); bottom: 15%; left: 35%; animation-delay: 1s; }
+
+  @keyframes tileGlow {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
+  }
+
+  /* Crown marker */
+  .phone-crown {
+    position: absolute;
+    top: 18%; left: 12%;
+    font-size: 14px;
+    animation: crownBounce 2s ease-in-out infinite;
+  }
+
+  @keyframes crownBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .phone-ui {
+    padding: 12px;
+    height: 35%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .phone-stat-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .phone-stat {
+    flex: 1;
+    background: rgba(0,255,178,0.06);
+    border: 1px solid rgba(0,255,178,0.12);
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+  }
+
+  .phone-stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--neon);
+    line-height: 1;
+  }
+
+  .phone-stat-lbl {
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .phone-xp-bar {
+    background: rgba(255,255,255,0.04);
+    border-radius: 100px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .phone-xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon), var(--neon2));
+    border-radius: 100px;
+    width: 0%;
+    animation: fillXP 2s ease forwards 2s;
+  }
+
+  @keyframes fillXP {
+    to { width: 68%; }
+  }
+
+  .phone-level {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+
+  .phone-level span:last-child { color: var(--neon); }
+
+  /* Phone notch */
+  .phone-notch {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 24px;
+    background: var(--dark2);
+    border-radius: 0 0 12px 12px;
+    z-index: 10;
+  }
+
+  /* GLOW RINGS around phone */
+  .phone-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(0,255,178,0.08);
+    animation: ringExpand 3s ease-in-out infinite;
+  }
+
+  .pr1 { width: 320px; height: 320px; top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: 0s; }
+  .pr2 { width: 420px; height: 420px; top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: 1s; }
+
+  @keyframes ringExpand {
+    0%, 100% { opacity: 0.3; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 0.05; transform: translate(-50%, -50%) scale(1.05); }
+  }
+
+  /* FEATURES */
+  .features-section {
+    padding: 100px 40px;
+    background: linear-gradient(180deg, transparent, var(--dark2) 20%, var(--dark2) 80%, transparent);
+  }
+
+  .features-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .features-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: end;
+    margin-bottom: 60px;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .feature-card {
+    background: var(--card);
+    padding: 36px;
+    border: 1px solid rgba(255,255,255,0.04);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+    cursor: none;
+  }
+
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 2px;
+    height: 0;
+    background: var(--neon);
+    transition: height 0.4s;
+  }
+
+  .feature-card:hover::before { height: 100%; }
+
+  .feature-card:hover {
+    background: rgba(0,255,178,0.04);
+    transform: translateY(-2px);
+  }
+
+  .feature-icon {
+    font-size: 32px;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .feature-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .feature-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .feature-tag {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 2px;
+  }
+
+  .tag-core { background: rgba(0,255,178,0.1); color: var(--neon); border: 1px solid rgba(0,255,178,0.2); }
+  .tag-phase2 { background: rgba(255,45,120,0.1); color: var(--neon2); border: 1px solid rgba(255,45,120,0.2); }
+
+  /* TERRITORY SECTION */
+  .territory-section {
+    padding: 100px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .territory-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+    margin-top: 60px;
+  }
+
+  /* MAP VISUALIZATION */
+  .map-visual {
+    aspect-ratio: 1;
+    max-width: 460px;
+    background: var(--dark2);
+    border: 1px solid rgba(0,255,178,0.1);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .map-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,178,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,178,0.04) 1px, transparent 1px);
+    background-size: 30px 30px;
+  }
+
+  /* Territory tiles grid */
+  .tiles-container {
+    position: absolute;
+    inset: 20px;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: repeat(12, 1fr);
+    gap: 2px;
+  }
+
+  .tile {
+    border-radius: 2px;
+    transition: all 0.5s ease;
+  }
+
+  .tile.empty { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.03); }
+  .tile.owned { background: rgba(0,255,178,0.25); border: 1px solid rgba(0,255,178,0.5); }
+  .tile.enemy { background: rgba(255,45,120,0.2); border: 1px solid rgba(255,45,120,0.4); }
+  .tile.neutral { background: rgba(255,215,0,0.15); border: 1px solid rgba(255,215,0,0.3); }
+  .tile.contested { background: rgba(255,165,0,0.15); border: 1px solid rgba(255,165,0,0.3); animation: contestedPulse 1.5s ease-in-out infinite; }
+
+  @keyframes contestedPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .map-legend {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  .ld-owned { background: rgba(0,255,178,0.5); }
+  .ld-enemy { background: rgba(255,45,120,0.5); }
+  .ld-neutral { background: rgba(255,215,0,0.4); }
+  .ld-contested { background: rgba(255,165,0,0.5); }
+
+  /* TERRITORY STATS */
+  .territory-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .t-stat-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-left: 3px solid var(--neon);
+    padding: 20px 24px;
+    border-radius: 0 4px 4px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.3s;
+  }
+
+  .t-stat-card:hover { background: rgba(0,255,178,0.04); transform: translateX(4px); }
+  .t-stat-card.red { border-left-color: var(--neon2); }
+  .t-stat-card.gold { border-left-color: var(--neon3); }
+
+  .t-stat-label { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+  .t-stat-value { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--neon); letter-spacing: 2px; }
+  .t-stat-card.red .t-stat-value { color: var(--neon2); }
+  .t-stat-card.gold .t-stat-value { color: var(--neon3); }
+
+  /* LEADERBOARD */
+  .leaderboard-section {
+    padding: 100px 40px;
+    background: linear-gradient(180deg, transparent, var(--dark3) 20%, var(--dark3) 80%, transparent);
+  }
+
+  .leaderboard-inner {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .leaderboard-header { margin-bottom: 50px; }
+
+  .radius-tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--dark2);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 4px;
+    border-radius: 4px;
+    width: fit-content;
+    margin: 0 auto 40px;
+  }
+
+  .radius-tab {
+    padding: 8px 24px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-radius: 3px;
+    cursor: none;
+    transition: all 0.2s;
+    color: var(--muted);
+    border: none;
+    background: transparent;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .radius-tab.active {
+    background: var(--neon);
+    color: var(--dark);
+  }
+
+  .leaderboard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.04);
+    transition: all 0.3s;
+    cursor: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lb-row::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: rgba(0,255,178,0.04);
+    transition: width 0.3s;
+  }
+
+  .lb-row:hover::before { width: 100%; }
+
+  .lb-row.top1 { border-left: 2px solid var(--neon3); background: rgba(255,215,0,0.04); }
+  .lb-row.top2 { border-left: 2px solid rgba(200,200,200,0.5); }
+  .lb-row.top3 { border-left: 2px solid rgba(205,127,50,0.7); }
+
+  .lb-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    width: 32px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .top1 .lb-rank { color: var(--neon3); text-shadow: 0 0 10px rgba(255,215,0,0.4); }
+  .top2 .lb-rank { color: #C8C8C8; }
+  .top3 .lb-rank { color: #CD7F32; }
+
+  .lb-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    background: var(--mid);
+    border: 1px solid rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+
+  .lb-name {
+    flex: 1;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .lb-title {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .lb-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  .badge-explorer { background: rgba(0,255,178,0.1); color: var(--neon); border: 1px solid rgba(0,255,178,0.2); }
+  .badge-routine { background: rgba(255,45,120,0.1); color: var(--neon2); border: 1px solid rgba(255,45,120,0.2); }
+  .badge-hybrid { background: rgba(255,215,0,0.1); color: var(--neon3); border: 1px solid rgba(255,215,0,0.2); }
+
+  .lb-km {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--neon);
+    min-width: 70px;
+    text-align: right;
+  }
+
+  .lb-change {
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 30px;
+    text-align: right;
+  }
+
+  .change-up { color: #00FF88; }
+  .change-down { color: var(--neon2); }
+
+  /* GAMIFICATION */
+  .gamification-section {
+    padding: 100px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .game-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+    margin-top: 60px;
+  }
+
+  .game-card {
+    background: var(--dark2);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    padding: 32px;
+    transition: all 0.3s;
+    cursor: none;
+  }
+
+  .game-card:hover {
+    border-color: rgba(0,255,178,0.2);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+
+  .game-card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    color: var(--neon);
+  }
+
+  /* XP BAR */
+  .xp-display {
+    margin-bottom: 16px;
+  }
+
+  .xp-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .xp-bar {
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon), var(--neon2));
+    border-radius: 100px;
+    position: relative;
+  }
+
+  .xp-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: white;
+    filter: blur(2px);
+    opacity: 0.8;
+  }
+
+  .xp-sources {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .xp-source {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .xp-source-pts {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--neon);
+    font-size: 12px;
+  }
+
+  /* TITLES */
+  .titles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.04);
+    transition: all 0.2s;
+  }
+
+  .title-row.unlocked { background: rgba(0,255,178,0.05); border-color: rgba(0,255,178,0.15); }
+  .title-row.locked { opacity: 0.4; }
+
+  .title-icon { font-size: 18px; }
+  .title-name { font-size: 13px; font-weight: 600; flex: 1; }
+  .title-req { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .title-lock { font-size: 12px; color: var(--muted); }
+
+  /* STREAK */
+  .streak-display {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .streak-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    line-height: 1;
+    color: var(--neon3);
+    text-shadow: 0 0 30px rgba(255,215,0,0.3);
+  }
+
+  .streak-label {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .streak-days {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    margin-top: 16px;
+  }
+
+  .streak-day {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .streak-day.done { background: rgba(255,215,0,0.2); border: 1px solid rgba(255,215,0,0.4); color: var(--neon3); }
+  .streak-day.today { background: rgba(255,215,0,0.3); border: 1px solid var(--neon3); color: var(--neon3); animation: todayPulse 1.5s ease-in-out infinite; }
+  .streak-day.miss { background: rgba(255,45,120,0.1); border: 1px solid rgba(255,45,120,0.2); color: var(--neon2); }
+  .streak-day.future { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); color: var(--muted); }
+
+  @keyframes todayPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,215,0,0.3); }
+    50% { box-shadow: 0 0 0 4px rgba(255,215,0,0); }
+  }
+
+  /* INSIGHTS */
+  .insights-section {
+    padding: 100px 40px;
+    background: linear-gradient(180deg, transparent, var(--dark2) 20%, var(--dark2) 80%, transparent);
+  }
+
+  .insights-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .insights-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .insight-card {
+    background: var(--dark3);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: none;
+  }
+
+  .insight-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--neon), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .insight-card:hover::after { opacity: 1; }
+  .insight-card:hover { transform: translateY(-2px); }
+
+  .insight-icon { font-size: 28px; margin-bottom: 14px; }
+
+  .insight-text {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .insight-text em { color: var(--neon); font-style: normal; font-weight: 700; }
+
+  .insight-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .insight-fill {
+    height: 100%;
+    background: var(--neon);
+    border-radius: 100px;
+    transition: width 1s ease;
+  }
+
+  /* ANTI-CHEAT */
+  .anti-section {
+    padding: 80px 40px;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .anti-grid {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 40px;
+  }
+
+  .anti-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,45,120,0.06);
+    border: 1px solid rgba(255,45,120,0.15);
+    padding: 12px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .anti-check {
+    width: 20px; height: 20px;
+    background: rgba(0,255,178,0.1);
+    border: 1px solid rgba(0,255,178,0.25);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--neon);
+  }
+
+  /* PRICING */
+  .pricing-section {
+    padding: 100px 40px;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 60px;
+  }
+
+  .price-card {
+    background: var(--dark2);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 40px;
+    text-align: left;
+    position: relative;
+    transition: all 0.3s;
+    cursor: none;
+  }
+
+  .price-card.featured {
+    border-color: rgba(0,255,178,0.3);
+    background: rgba(0,255,178,0.03);
+  }
+
+  .price-card:hover { transform: translateY(-4px); }
+
+  .price-badge {
+    position: absolute;
+    top: -10px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--neon);
+    color: var(--dark);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 16px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .price-phase {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .price-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .price-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 56px;
+    line-height: 1;
+    margin-bottom: 6px;
+    color: var(--neon);
+    letter-spacing: 2px;
+  }
+
+  .price-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    letter-spacing: 1px;
+  }
+
+  .price-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .price-features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .price-features li::before {
+    content: '→';
+    color: var(--neon);
+    font-size: 12px;
+  }
+
+  /* TECH STACK */
+  .tech-section {
+    padding: 80px 40px;
+    border-top: 1px solid rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    background: var(--dark3);
+  }
+
+  .tech-inner {
+    max-width: 1000px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .tech-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 40px;
+  }
+
+  .tech-row {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .tech-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--dark2);
+    border: 1px solid rgba(255,255,255,0.07);
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    cursor: none;
+  }
+
+  .tech-chip:hover {
+    border-color: rgba(0,255,178,0.2);
+    background: rgba(0,255,178,0.04);
+    transform: translateY(-2px);
+  }
+
+  .tech-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  /* CTA */
+  .cta-section {
+    padding: 140px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,255,178,0.06) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .cta-content { position: relative; z-index: 2; }
+
+  .cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 100px);
+    line-height: 0.95;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+  }
+
+  .cta-title span { color: var(--neon); }
+
+  .cta-desc {
+    font-size: 18px;
+    color: var(--muted);
+    margin-bottom: 48px;
+    font-weight: 300;
+  }
+
+  .notify-form {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    max-width: 460px;
+    margin: 0 auto 24px;
+    flex-wrap: wrap;
+  }
+
+  .notify-input {
+    flex: 1;
+    min-width: 220px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    padding: 14px 20px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .notify-input::placeholder { color: var(--muted); }
+  .notify-input:focus { border-color: rgba(0,255,178,0.4); }
+
+  /* FOOTER */
+  footer {
+    padding: 60px 40px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 4px;
+    color: var(--neon);
+  }
+
+  .footer-tagline {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 24px;
+    list-style: none;
+    flex-wrap: wrap;
+  }
+
+  .footer-links a {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--neon); }
+
+  .footer-copy {
+    font-size: 11px;
+    color: rgba(90,122,142,0.5);
+    letter-spacing: 1px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    .how-grid, .territory-grid, .pricing-grid { grid-template-columns: 1fr; gap: 40px; }
+    .features-grid, .game-grid, .insights-grid { grid-template-columns: 1fr 1fr; }
+    .features-header { grid-template-columns: 1fr; }
+    .stats-bar { gap: 40px; }
+    .hero { padding: 100px 20px 60px; }
+    footer { flex-direction: column; text-align: center; }
+  }
+
+  @media (max-width: 600px) {
+    .features-grid, .game-grid, .insights-grid { grid-template-columns: 1fr; }
+    .territory-grid { grid-template-columns: 1fr; }
+  }
+
+  /* SCROLL ANIMATIONS */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">RUN<span>OVA</span></div>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#territory">Territory</a></li>
+    <li><a href="#leaderboard">Leaderboard</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#waitlist" class="nav-cta">Join Waitlist</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="map-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+
+  <div class="territory-zone tz1"></div>
+  <div class="territory-zone tz2"></div>
+  <div class="territory-zone tz3"></div>
+  <div class="territory-zone tz4"></div>
+  <div class="territory-zone tz5"></div>
+
+  <svg class="route-svg" viewBox="0 0 1440 800" preserveAspectRatio="none">
+    <path class="route-path" d="M200,600 Q300,400 450,350 T700,280 T950,320 T1200,200"/>
+  </svg>
+
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      Coming Soon · Launching in Kerala, India
+    </div>
+
+    <h1 class="hero-title">
+      <span class="line1">Don't Just</span>
+      <span class="line2">Run. Dominate.</span>
+    </h1>
+
+    <p class="hero-sub">
+      Runova transforms your city into a <strong>battleground</strong>.<br>
+      Track runs. Claim territories. Beat your neighbors. <strong>Own your map.</strong>
+    </p>
+
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('waitlist').scrollIntoView({behavior:'smooth'})">
+        Join the Waitlist →
+      </button>
+      <button class="btn-ghost" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">
+        See How It Works
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num" id="stat1">0</div>
+    <div class="stat-label">Target Users · Phase 1</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" id="stat2">0</div>
+    <div class="stat-label">Map Zones Per City</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" id="stat3">0</div>
+    <div class="stat-label">XP Sources</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" id="stat4">0</div>
+    <div class="stat-label">Radius Filters</div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="features">
+  <div class="section-tag">// Getting Started</div>
+  <div class="how-grid">
+    <div>
+      <h2 class="section-title">Run.<br>Claim.<br>Conquer.</h2>
+      <p class="section-desc">Every run you take earns points, builds territory, and climbs the local leaderboard. It's not just fitness — it's war.</p>
+
+      <div class="steps" style="margin-top:40px;">
+        <div class="step reveal">
+          <div class="step-num">01</div>
+          <div class="step-content">
+            <h3>Lace Up & Go</h3>
+            <p>Hit start and Runova tracks your GPS route in real-time — distance, pace, calories, and every turn you take.</p>
+          </div>
+        </div>
+        <div class="step reveal reveal-delay-1">
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <h3>Earn XP & Claim Zones</h3>
+            <p>Every km earns XP. Every zone you run through starts to belong to you. Run it more than anyone else? It's yours.</p>
+          </div>
+        </div>
+        <div class="step reveal reveal-delay-2">
+          <div class="step-num">03</div>
+          <div class="step-content">
+            <h3>Defend Your Territory</h3>
+            <p>Others are watching your zones. Stay active or lose them. Notifications alert you when someone's trying to take over.</p>
+          </div>
+        </div>
+        <div class="step reveal reveal-delay-3">
+          <div class="step-num">04</div>
+          <div class="step-content">
+            <h3>Rise Through the Ranks</h3>
+            <p>Local leaderboards. Weekly summaries. Titles like "Area Dominator" and "City Legend" await the dedicated.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHONE MOCKUP -->
+    <div class="phone-mockup">
+      <div class="phone-ring pr1"></div>
+      <div class="phone-ring pr2"></div>
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-map">
+            <svg class="phone-route-svg" viewBox="0 0 236 170">
+              <path class="phone-route" d="M20,130 Q60,90 90,80 T140,60 T190,50 T220,30"/>
+            </svg>
+            <div class="phone-tile pt1"></div>
+            <div class="phone-tile pt2"></div>
+            <div class="phone-tile pt3"></div>
+            <div class="phone-crown">👑</div>
+          </div>
+          <div class="phone-ui">
+            <div class="phone-stat-row">
+              <div class="phone-stat">
+                <div class="phone-stat-val">5.2</div>
+                <div class="phone-stat-lbl">KM</div>
+              </div>
+              <div class="phone-stat">
+                <div class="phone-stat-val">28:14</div>
+                <div class="phone-stat-lbl">TIME</div>
+              </div>
+              <div class="phone-stat">
+                <div class="phone-stat-val">5:25</div>
+                <div class="phone-stat-lbl">PACE</div>
+              </div>
+            </div>
+            <div>
+              <div class="phone-level"><span>LEVEL 12 · ROUTE HUNTER</span><span>+240 XP</span></div>
+              <div class="phone-xp-bar">
+                <div class="phone-xp-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES GRID -->
+<section class="features-section">
+  <div class="features-inner">
+    <div class="features-header">
+      <div>
+        <div class="section-tag">// Core Features</div>
+        <h2 class="section-title">Built Different.<br>Runs Deeper.</h2>
+      </div>
+      <p class="section-desc">From real-time GPS to behavioral intelligence — every feature is designed to keep you running and competing.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <span class="feature-tag tag-core">MVP</span>
+        <span class="feature-icon">📍</span>
+        <div class="feature-title">GPS Run Tracking</div>
+        <p class="feature-desc">Real-time tracking with distance, pace, time, and calorie estimates. Pause/resume support. Full route saved after every run.</p>
+      </div>
+
+      <div class="feature-card reveal reveal-delay-1">
+        <span class="feature-tag tag-core">MVP</span>
+        <span class="feature-icon">🗺️</span>
+        <div class="feature-title">Map Visualization</div>
+        <p class="feature-desc">See your route drawn on a real map after every run. Browse your full history and compare routes over time.</p>
+      </div>
+
+      <div class="feature-card reveal reveal-delay-2">
+        <span class="feature-tag tag-core">MVP</span>
+        <span class="feature-icon">🏅</span>
+        <div class="feature-title">Local Leaderboard</div>
+        <p class="feature-desc">Compete with runners within 2km, 5km, or 10km of you. Rankings by distance and activity frequency.</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <span class="feature-tag tag-phase2">Phase 2</span>
+        <span class="feature-icon">🧠</span>
+        <div class="feature-title">Behavior Detection</div>
+        <p class="feature-desc">Are you an Explorer or Routine runner? AI analyzes your patterns and assigns you a behavior classification with scores.</p>
+      </div>
+
+      <div class="feature-card reveal reveal-delay-1">
+        <span class="feature-tag tag-phase2">Phase 2</span>
+        <span class="feature-icon">🏰</span>
+        <div class="feature-title">Territory System</div>
+        <p class="feature-desc">Map split into 200–500m tiles. Run the most in a zone = you own it. Anyone can challenge. No one is safe.</p>
+      </div>
+
+      <div class="feature-card reveal reveal-delay-2">
+        <span class="feature-tag tag-phase2">Phase 2</span>
+        <span class="feature-icon">⚡</span>
+        <div class="feature-title">XP & Level System</div>
+        <p class="feature-desc">Earn XP for distance, new routes, streaks, and territory control. Unlock titles from "Street Starter" to "City Legend."</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <span class="feature-tag tag-phase2">Phase 2</span>
+        <span class="feature-icon">🔥</span>
+        <div class="feature-title">Streak System</div>
+        <p class="feature-desc">Daily running streaks with break-warning alerts. Your streak is your identity — protect it at all costs.</p>
+      </div>
+
+      <div class="feature-card reveal reveal-delay-1">
+        <span class="feature-tag tag-phase2">Phase 2</span>
+        <span class="feature-icon">💡</span>
+        <div class="feature-title">Smart Insights</div>
+        <p class="feature-desc">"You run 75% on the same route." "Your pace improved this week." Personalized intelligence that helps you grow.</p>
+      </div>
+
+      <div class="feature-card reveal reveal-delay-2">
+        <span class="feature-tag tag-phase2">Phase 2</span>
+        <span class="feature-icon">📶</span>
+        <div class="feature-title">Offline Support</div>
+        <p class="feature-desc">Track runs without internet. All data syncs automatically when you're back online. Run anywhere, anytime.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TERRITORY SECTION -->
+<section class="territory-section" id="territory">
+  <div class="section-tag">// Territory System</div>
+  <div class="territory-grid">
+    <div>
+      <h2 class="section-title">Your City.<br>Your Rules.</h2>
+      <p class="section-desc" style="margin-bottom:40px;">Every neighborhood is divided into zones. Every zone has an owner. Right now, it's not you. Change that.</p>
+
+      <div class="territory-stats">
+        <div class="t-stat-card reveal">
+          <div>
+            <div class="t-stat-label">Zones You Own</div>
+          </div>
+          <div class="t-stat-value">14</div>
+        </div>
+        <div class="t-stat-card red reveal reveal-delay-1">
+          <div>
+            <div class="t-stat-label">Zones Under Attack</div>
+          </div>
+          <div class="t-stat-value">3</div>
+        </div>
+        <div class="t-stat-card gold reveal reveal-delay-2">
+          <div>
+            <div class="t-stat-label">Territory Rank</div>
+          </div>
+          <div class="t-stat-value">#2</div>
+        </div>
+        <div class="t-stat-card reveal">
+          <div>
+            <div class="t-stat-label">Zones Captured This Week</div>
+          </div>
+          <div class="t-stat-value">7</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP VISUAL -->
+    <div class="map-visual reveal">
+      <div class="map-bg"></div>
+      <div class="tiles-container" id="tilesContainer"></div>
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-dot ld-owned"></div>Your Zone</div>
+        <div class="legend-item"><div class="legend-dot ld-enemy"></div>Rival Zone</div>
+        <div class="legend-item"><div class="legend-dot ld-neutral"></div>Neutral</div>
+        <div class="legend-item"><div class="legend-dot ld-contested"></div>Contested</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section class="leaderboard-section" id="leaderboard">
+  <div class="leaderboard-inner">
+    <div class="leaderboard-header">
+      <div class="section-tag" style="text-align:center">// Local Rankings</div>
+      <h2 class="section-title reveal">Who Owns<br>Your Street?</h2>
+    </div>
+
+    <div class="radius-tabs">
+      <button class="radius-tab active" onclick="setTab(this, '2km')">2 km</button>
+      <button class="radius-tab" onclick="setTab(this, '5km')">5 km</button>
+      <button class="radius-tab" onclick="setTab(this, '10km')">10 km</button>
+    </div>
+
+    <div class="leaderboard-list" id="leaderboard-list">
+      <div class="lb-row top1 reveal">
+        <div class="lb-rank">1</div>
+        <div class="lb-avatar">🏃</div>
+        <div style="flex:1">
+          <div class="lb-name">Arjun K.</div>
+          <div class="lb-title">City Legend · 47 zones owned</div>
+        </div>
+        <div class="lb-badge badge-explorer">Explorer</div>
+        <div class="lb-km">142.4 km</div>
+        <div class="lb-change change-up">▲2</div>
+      </div>
+      <div class="lb-row top2 reveal reveal-delay-1">
+        <div class="lb-rank">2</div>
+        <div class="lb-avatar">⚡</div>
+        <div style="flex:1">
+          <div class="lb-name">Meera S.</div>
+          <div class="lb-title">Area Dominator · 31 zones</div>
+        </div>
+        <div class="lb-badge badge-hybrid">Hybrid</div>
+        <div class="lb-km">128.1 km</div>
+        <div class="lb-change change-up">▲5</div>
+      </div>
+      <div class="lb-row top3 reveal reveal-delay-2">
+        <div class="lb-rank">3</div>
+        <div class="lb-avatar">🔥</div>
+        <div style="flex:1">
+          <div class="lb-name">Rahul V.</div>
+          <div class="lb-title">Route Hunter · 22 zones</div>
+        </div>
+        <div class="lb-badge badge-routine">Routine</div>
+        <div class="lb-km">115.7 km</div>
+        <div class="lb-change change-down">▼1</div>
+      </div>
+      <div class="lb-row reveal">
+        <div class="lb-rank">4</div>
+        <div class="lb-avatar">🌟</div>
+        <div style="flex:1">
+          <div class="lb-name">Priya N.</div>
+          <div class="lb-title">Street Starter · 8 zones</div>
+        </div>
+        <div class="lb-badge badge-explorer">Explorer</div>
+        <div class="lb-km">98.2 km</div>
+        <div class="lb-change change-up">▲3</div>
+      </div>
+      <div class="lb-row reveal reveal-delay-1">
+        <div class="lb-rank">5</div>
+        <div class="lb-avatar">💨</div>
+        <div style="flex:1">
+          <div class="lb-name">Vishnu T.</div>
+          <div class="lb-title">Pavement Warrior · 5 zones</div>
+        </div>
+        <div class="lb-badge badge-hybrid">Hybrid</div>
+        <div class="lb-km">87.9 km</div>
+        <div class="lb-change change-down">▼2</div>
+      </div>
+      <div class="lb-row" style="background: rgba(0,255,178,0.04); border: 1px dashed rgba(0,255,178,0.2);">
+        <div class="lb-rank" style="color:var(--neon)">—</div>
+        <div class="lb-avatar" style="background:rgba(0,255,178,0.08)">👤</div>
+        <div style="flex:1">
+          <div class="lb-name" style="color:var(--neon)">You</div>
+          <div class="lb-title">Join to claim your spot</div>
+        </div>
+        <div class="lb-badge" style="background:rgba(0,255,178,0.08);color:var(--neon);border:1px solid rgba(0,255,178,0.2)">?</div>
+        <div class="lb-km" style="color:var(--muted)">— km</div>
+        <div class="lb-change" style="color:var(--muted)">—</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GAMIFICATION -->
+<section class="gamification-section" id="gamification">
+  <div class="section-tag">// Game Systems</div>
+  <h2 class="section-title reveal">Level Up.<br>Every. Single. Run.</h2>
+
+  <div class="game-grid">
+    <!-- XP CARD -->
+    <div class="game-card reveal">
+      <div class="game-card-title">XP System</div>
+      <div class="xp-display">
+        <div class="xp-label">
+          <span>Level 12 · Route Hunter</span>
+          <span style="color:var(--neon)">2,840 / 4,200 XP</span>
+        </div>
+        <div class="xp-bar">
+          <div class="xp-fill" style="width:68%"></div>
+        </div>
+      </div>
+      <div class="xp-sources">
+        <div class="xp-source">
+          <span>📏 Distance (per km)</span>
+          <span class="xp-source-pts">+10 XP</span>
+        </div>
+        <div class="xp-source">
+          <span>🗺️ New Route Explored</span>
+          <span class="xp-source-pts">+50 XP</span>
+        </div>
+        <div class="xp-source">
+          <span>🔥 Daily Streak Bonus</span>
+          <span class="xp-source-pts">+25 XP</span>
+        </div>
+        <div class="xp-source">
+          <span>🏰 Territory Captured</span>
+          <span class="xp-source-pts">+100 XP</span>
+        </div>
+        <div class="xp-source">
+          <span>👑 Zone Defended</span>
+          <span class="xp-source-pts">+75 XP</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLES CARD -->
+    <div class="game-card reveal reveal-delay-1">
+      <div class="game-card-title">Titles & Ranks</div>
+      <div class="titles-list">
+        <div class="title-row unlocked">
+          <span class="title-icon">👟</span>
+          <span class="title-name">Street Starter</span>
+          <span class="title-req">Level 1+</span>
+        </div>
+        <div class="title-row unlocked">
+          <span class="title-icon">🗺️</span>
+          <span class="title-name">Route Hunter</span>
+          <span class="title-req">Level 10+</span>
+        </div>
+        <div class="title-row unlocked">
+          <span class="title-icon">⚔️</span>
+          <span class="title-name">Pavement Warrior</span>
+          <span class="title-req">Level 20+</span>
+        </div>
+        <div class="title-row locked">
+          <span class="title-icon">🏰</span>
+          <span class="title-name">Area Dominator</span>
+          <span class="title-req">Level 35+</span>
+          <span class="title-lock">🔒</span>
+        </div>
+        <div class="title-row locked">
+          <span class="title-icon">🌆</span>
+          <span class="title-name">City Legend</span>
+          <span class="title-req">Level 60+</span>
+          <span class="title-lock">🔒</span>
+        </div>
+        <div class="title-row locked">
+          <span class="title-icon">👑</span>
+          <span class="title-name">Urban Overlord</span>
+          <span class="title-req">Level 100+</span>
+          <span class="title-lock">🔒</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STREAK CARD -->
+    <div class="game-card reveal reveal-delay-2">
+      <div class="game-card-title">Streak</div>
+      <div class="streak-display">
+        <div class="streak-num">🔥 14</div>
+        <div class="streak-label">Day Streak</div>
+      </div>
+      <div class="streak-days">
+        <div class="streak-day done">M</div>
+        <div class="streak-day done">T</div>
+        <div class="streak-day done">W</div>
+        <div class="streak-day done">T</div>
+        <div class="streak-day done">F</div>
+        <div class="streak-day done">S</div>
+        <div class="streak-day today">S</div>
+        <div class="streak-day future">M</div>
+        <div class="streak-day future">T</div>
+        <div class="streak-day future">W</div>
+      </div>
+      <div style="margin-top:20px; padding:16px; background:rgba(255,215,0,0.06); border:1px solid rgba(255,215,0,0.15); border-radius:6px;">
+        <div style="font-size:12px; color:var(--neon3); font-weight:700; letter-spacing:1px; margin-bottom:4px;">⚠️ STREAK WARNING</div>
+        <div style="font-size:12px; color:var(--muted); line-height:1.5;">Run before midnight tonight to protect your 14-day streak. Don't let it end now.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section class="insights-section" id="insights">
+  <div class="insights-inner">
+    <div class="insights-header">
+      <div class="section-tag">// Smart Insights</div>
+      <h2 class="section-title reveal">Your Run.<br>Smarter.</h2>
+      <p class="section-desc reveal" style="margin: 0 auto; text-align: center;">Personalized analytics that push you forward — not generic data dumps.</p>
+    </div>
+
+    <div class="insights-grid">
+      <div class="insight-card reveal">
+        <div class="insight-icon">🔁</div>
+        <div class="insight-text">You run <em>75%</em> on the same route. Try exploring to boost your Explorer Score.</div>
+        <div class="insight-bar"><div class="insight-fill" style="width:75%;"></div></div>
+      </div>
+      <div class="insight-card reveal reveal-delay-1">
+        <div class="insight-icon">🧭</div>
+        <div class="insight-text">You've explored more new routes than <em>82%</em> of runners in your area.</div>
+        <div class="insight-bar"><div class="insight-fill" style="width:82%; background: var(--neon2);"></div></div>
+      </div>
+      <div class="insight-card reveal reveal-delay-2">
+        <div class="insight-icon">⚡</div>
+        <div class="insight-text">Your average pace improved by <em>12 sec/km</em> compared to last week.</div>
+        <div class="insight-bar"><div class="insight-fill" style="width:60%; background: var(--neon3);"></div></div>
+      </div>
+      <div class="insight-card reveal">
+        <div class="insight-icon">📅</div>
+        <div class="insight-text">You're most active on <em>Tuesday & Friday</em>. Add Wednesday to build consistency.</div>
+        <div class="insight-bar"><div class="insight-fill" style="width:55%;"></div></div>
+      </div>
+      <div class="insight-card reveal reveal-delay-1">
+        <div class="insight-icon">🏰</div>
+        <div class="insight-text"><em>Zone #47</em> is at risk — a rival has run it 3 times this week. Reclaim it today.</div>
+        <div class="insight-bar"><div class="insight-fill" style="width:40%; background: var(--neon2);"></div></div>
+      </div>
+      <div class="insight-card reveal reveal-delay-2">
+        <div class="insight-icon">🌍</div>
+        <div class="insight-text">Total distance this month: <em>84.3 km</em>. You're on pace for your best month ever.</div>
+        <div class="insight-bar"><div class="insight-fill" style="width:88%; background: var(--neon3);"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANTI-CHEAT -->
+<div class="anti-section">
+  <div class="section-tag" style="text-align:center">// Anti-Cheat Engine</div>
+  <h2 class="section-title reveal" style="text-align:center">Fair Play.<br>Always.</h2>
+  <p class="section-desc reveal" style="margin: 0 auto 20px; text-align:center;">Cheaters get nothing. Our system detects, flags, and disqualifies suspicious activity automatically.</p>
+
+  <div class="anti-grid">
+    <div class="anti-pill"><div class="anti-check">✓</div> Speed Detection (Max 20 km/h)</div>
+    <div class="anti-pill"><div class="anti-check">✓</div> GPS Jump Anomaly Detection</div>
+    <div class="anti-pill"><div class="anti-check">✓</div> Vehicle Usage Flagging</div>
+    <div class="anti-pill"><div class="anti-check">✓</div> Suspicious Pattern Analysis</div>
+    <div class="anti-pill"><div class="anti-check">✓</div> Automatic Run Disqualification</div>
+    <div class="anti-pill"><div class="anti-check">✓</div> Community Reporting System</div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+  <div class="section-tag">// Growth Strategy</div>
+  <h2 class="section-title reveal">Built to Scale.<br>Free to Start.</h2>
+  <p class="section-desc reveal" style="margin: 0 auto; text-align:center">Runova grows with its users. Start free. Go premium only when we've earned it.</p>
+
+  <div class="pricing-grid">
+    <div class="price-card reveal">
+      <div class="price-phase">Phase 1 · 0 – 10M Users</div>
+      <div class="price-title">Free Forever</div>
+      <div class="price-amount">₹0</div>
+      <div class="price-note">Until 10 million users — completely free</div>
+      <ul class="price-features">
+        <li>Full GPS tracking</li>
+        <li>Territory system access</li>
+        <li>Local leaderboards</li>
+        <li>XP, titles & streaks</li>
+        <li>Smart insights</li>
+        <li>Offline mode</li>
+        <li>No ads, ever</li>
+      </ul>
+    </div>
+
+    <div class="price-card featured reveal reveal-delay-1">
+      <div class="price-badge">Phase 2 Premium</div>
+      <div class="price-phase">Phase 2 · After 10M Users</div>
+      <div class="price-title">Runova Pro</div>
+      <div class="price-amount">₹9</div>
+      <div class="price-note">Per month · India pricing · Local rates globally</div>
+      <ul class="price-features">
+        <li>Everything in Free</li>
+        <li>Advanced analytics dashboard</li>
+        <li>Full leaderboard history</li>
+        <li>Territory intelligence maps</li>
+        <li>Exclusive badges & titles</li>
+        <li>Priority anti-cheat protection</li>
+        <li>Weekly detailed reports</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<div class="tech-section">
+  <div class="tech-inner">
+    <div class="tech-label">Technology Stack</div>
+    <div class="tech-row">
+      <div class="tech-chip"><div class="tech-dot" style="background:#61DAFB"></div>React Native</div>
+      <div class="tech-chip"><div class="tech-dot" style="background:#FFCA28"></div>Firebase</div>
+      <div class="tech-chip"><div class="tech-dot" style="background:#4DB33D"></div>Node.js</div>
+      <div class="tech-chip"><div class="tech-dot" style="background:#4285F4"></div>Google Maps API</div>
+      <div class="tech-chip"><div class="tech-dot" style="background:#FF6B00"></div>GPS Engine</div>
+      <div class="tech-chip"><div class="tech-dot" style="background:#9B59B6"></div>Zone Segmentation</div>
+      <div class="tech-chip"><div class="tech-dot" style="background:#E74C3C"></div>Ranking Engine</div>
+      <div class="tech-chip"><div class="tech-dot" style="background:#1ABC9C"></div>Flutter (Alt)</div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA / WAITLIST -->
+<section class="cta-section" id="waitlist">
+  <div class="cta-glow"></div>
+  <div class="cta-content">
+    <h2 class="cta-title reveal">
+      Your City<br>Awaits<br><span>Conqueror.</span>
+    </h2>
+    <p class="cta-desc reveal">Launching first in Kerala. Sign up to be the first in your area.</p>
+
+    <div class="notify-form reveal">
+      <input type="email" class="notify-input" placeholder="your@email.com" id="emailInput">
+      <button class="btn-primary" id="notifyBtn" onclick="handleNotify()">Notify Me</button>
+    </div>
+    <p style="font-size:12px; color: var(--muted); letter-spacing:1px;" id="notifyMsg">Be the first runner in your area to claim territories.</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-logo">RUNOVA</div>
+    <div class="footer-tagline">Don't just run. Dominate.</div>
+  </div>
+  <ul class="footer-links">
+    <li><a href="#">Features</a></li>
+    <li><a href="#">Territory</a></li>
+    <li><a href="#">Leaderboard</a></li>
+    <li><a href="#">Privacy</a></li>
+    <li><a href="#">Contact</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 Runova · All rights reserved</div>
+</footer>
+
+<script>
+  // CURSOR
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx - 6 + 'px';
+    cursor.style.top = my - 6 + 'px';
+  });
+
+  function animateCursor() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) *.12;
+    ring.style.left = rx - 18 + 'px';
+    ring.style.top = ry - 18 + 'px';
+    requestAnimationFrame(animateCursor);
+  }
+  animateCursor();
+
+  // STATS COUNTER
+  function animateCount(el, target, suffix = '') {
+    let start = 0;
+    const duration = 2000;
+    const step = target / (duration / 16);
+    const timer = setInterval(() => {
+      start += step;
+      if (start >= target) { start = target; clearInterval(timer); }
+      el.textContent = Math.floor(start).toLocaleString() + suffix;
+    }, 16);
+  }
+
+  const statsObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        animateCount(document.getElementById('stat1'), 100000, '+');
+        animateCount(document.getElementById('stat2'), 5000, '+');
+        animateCount(document.getElementById('stat3'), 5);
+        animateCount(document.getElementById('stat4'), 3);
+        statsObserver.disconnect();
+      }
+    });
+  }, { threshold: 0.3 });
+  statsObserver.observe(document.querySelector('.stats-bar'));
+
+  // TERRITORY MAP TILES
+  function buildMap() {
+    const container = document.getElementById('tilesContainer');
+    const pattern = [
+      'e','e','e','o','o','e','e','e','e','n','e','e',
+      'e','e','o','o','o','o','e','e','n','n','e','e',
+      'e','o','o','e','o','o','o','e','e','n','e','e',
+      'e','o','o','e','e','o','o','e','e','e','e','e',
+      'e','e','o','o','e','e','c','c','e','e','e','e',
+      'e','e','e','o','o','e','c','e','e','e','e','e',
+      'e','e','e','e','o','o','e','e','r','r','e','e',
+      'e','e','e','e','e','o','e','e','r','r','r','e',
+      'e','e','e','e','e','e','e','e','e','r','r','e',
+      'e','e','e','r','e','e','e','e','e','e','r','e',
+      'e','e','r','r','r','e','e','e','e','e','e','e',
+      'e','e','e','r','e','e','e','e','e','e','e','e',
+    ];
+
+    const classMap = { e:'empty', o:'owned', r:'enemy', n:'neutral', c:'contested' };
+    pattern.forEach((t, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'tile ' + (classMap[t] || 'empty');
+      container.appendChild(tile);
+    });
+  }
+  buildMap();
+
+  // SCROLL REVEAL
+  const reveals = document.querySelectorAll('.reveal');
+  const revealObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => revealObs.observe(r));
+
+  // RADIUS TABS
+  function setTab(el, radius) {
+    document.querySelectorAll('.radius-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  // NOTIFY
+  function handleNotify() {
+    const val = document.getElementById('emailInput').value;
+    const msg = document.getElementById('notifyMsg');
+    const btn = document.getElementById('notifyBtn');
+    if (val && val.includes('@')) {
+      btn.textContent = '✓ You\'re In!';
+      btn.style.background = '#00FF88';
+      msg.textContent = '🎉 You\'re on the waitlist! We\'ll notify you at launch.';
+      msg.style.color = 'var(--neon)';
+    } else {
+      document.getElementById('emailInput').style.borderColor = 'var(--neon2)';
+      setTimeout(() => document.getElementById('emailInput').style.borderColor = '', 1000);
+    }
+  }
+
+  // Enter key for notify
+  document.getElementById('emailInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleNotify();
+  });
+</script>
+</body>
+</html>
